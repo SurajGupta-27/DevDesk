@@ -16,8 +16,10 @@ const userSchema = new mongoose.Schema(
       unique: true,
       lowercase: true,
       trim: true,
+      // Each domain part excludes ".", so there is only one way to match
+      // (the old pattern backtracked quadratically: a ReDoS risk).
       match: [
-        /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+        /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/,
         "Please enter a valid email address"
       ]
     },

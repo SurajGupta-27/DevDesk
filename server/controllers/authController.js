@@ -2,20 +2,41 @@ const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
+// Longest valid email address (RFC 5321)
+const MAX_EMAIL_LENGTH = 254;
+
+// true only for a real string with non-whitespace content. Blocks
+// objects like {"$ne": null}, numbers and arrays from reaching
+// .trim(), bcrypt or MongoDB.
+const isNonEmptyString = (value) =>
+  typeof value === "string" && value.trim() !== "";
+
 // Register a new user
 const registerUser = async (req, res) => {
   try {
     const { name, email, password } = req.body;
 
-    // 1. Check required fields
-    if (!name || !email || !password) {
+    // 1. Check required fields (must be non-empty strings, not objects/arrays)
+    if (
+      !isNonEmptyString(name) ||
+      !isNonEmptyString(email) ||
+      !isNonEmptyString(password)
+    ) {
       return res.status(400).json({
         success: false,
         message: "Please provide name, email and password"
       });
     }
 
-    // 2. Validate password length
+    // 2. Reject over-long emails before any regex or database work
+    if (email.trim().length > MAX_EMAIL_LENGTH) {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter a valid email address"
+      });
+    }
+
+    // 3. Validate password length
     if (password.length < 8) {
       return res.status(400).json({
         success: false,
@@ -23,7 +44,7 @@ const registerUser = async (req, res) => {
       });
     }
 
-    // 3. Check whether user already exists
+    // 4. Check whether user already exists
     const existingUser = await User.findOne({
       email: email.trim().toLowerCase()
     });
@@ -35,17 +56,17 @@ const registerUser = async (req, res) => {
       });
     }
 
-    // 4. Hash the password
+    // 5. Hash the password
     const hashedPassword = await bcrypt.hash(password, 12);
 
-    // 5. Create new user
+    // 6. Create new user
     const user = await User.create({
       name,
       email,
       password: hashedPassword
     });
 
-    // 6. Send success response
+    // 7. Send success response
     return res.status(201).json({
       success: true,
       message: "User registered successfully",
@@ -81,8 +102,8 @@ const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    // 1. Check required fields
-    if (!email || !password) {
+    // 1. Check required fields (must be non-empty strings, not objects/arrays)
+    if (!isNonEmptyString(email) || !isNonEmptyString(password)) {
       return res.status(400).json({
         success: false,
         message: "Please provide email and password"
