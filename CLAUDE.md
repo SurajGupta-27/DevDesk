@@ -80,12 +80,17 @@ progress %, overdue) → 4. Security review (IDOR, validation consistency) → 5
   2. Deleting a project leaves orphan tasks — FIXED (69d98e9, 2026-12-12)
   3. Error handler ignores err.status (bad JSON → 500) — FIXED (0490f50, 2026-12-12)
   4. Express 5 req.body undefined → 500 — FIXED (4057dea, 2026-12-12)
-  5. No 401 handling for expired tokens — not fixed
-  6. Empty Navbar/Sidebar, no navigation between pages — not fixed
+  5. No 401 handling for expired tokens — FIXED (7a8ae56, 2026-12-12)
+  6. Empty Navbar/Sidebar, no navigation between pages — FIXED (Phase 2A commit,
+     2026-12-12: shared navbar layout; empty Sidebar.jsx removed)
   Each fix 1–4 was verified with before/after API requests against a throwaway test
   user (deleted afterwards).
 - Still open from the 2026-12-12 Bug Hunter review: raw Mongoose/parser error text sent
   to clients; create vs update validation differ; updateProject reports any CastError as
   "Invalid project ID"; project + task delete is not atomic.
 - Noted for the security phase: `app.use(cors())` in server.js allows any origin.
-- NEXT TASK: bug #5 (token expiry: no 401 handling for expired tokens).
+- Phase 2 Part A done (2026-12-12): shared navbar layout, 404 page, guest-only /login and
+  /register, tab title "DevDesk", unused Vite template files removed.
+- Pre-existing lint errors to fix later: react-refresh/only-export-components
+  (AuthContext.jsx), react-hooks/set-state-in-effect (Projects.jsx, Tasks.jsx).
+- NEXT TASK: rest of Phase 2 (UI/UX polish), to be decided.

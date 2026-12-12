@@ -1,12 +1,10 @@
 
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import API from "../services/api";
 
 function Dashboard() {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
+  const { user } = useAuth();
 
   const [projects, setProjects] = useState([]);
   const [tasks, setTasks] = useState([]);
@@ -54,22 +52,9 @@ function Dashboard() {
     (task) => task.status === "completed"
   ).length;
 
-  const handleLogout = () => {
-    logout();
-    navigate("/login", { replace: true });
-  };
-
   return (
     <div className="dashboard-container">
-      <header className="dashboard-header">
-        <h2>DevDesk</h2>
-
-        <button onClick={handleLogout}>
-          Logout
-        </button>
-      </header>
-
-      <main className="dashboard-content">
+      <div className="dashboard-content">
         <h1>Welcome, {user?.name}!</h1>
         <p>Manage your projects and tasks in one place.</p>
 
@@ -121,7 +106,7 @@ function Dashboard() {
             </section>
           </>
         )}
-      </main>
+      </div>
     </div>
   );
 }

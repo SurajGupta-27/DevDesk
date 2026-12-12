@@ -10,8 +10,11 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
+import GuestRoute from "./components/GuestRoute";
+import Layout from "./components/Layout";
 import Projects from "./pages/Projects";
 import Tasks from "./pages/Tasks";
+import NotFound from "./pages/NotFound";
 
 import "./App.css";
 
@@ -21,35 +24,25 @@ function App() {
       <Routes>
         <Route path="/" element={<Navigate to="/login" replace />} />
 
-        <Route path="/login" element={<Login />} />
+        {/* Logged-out pages: a logged-in user is sent to /dashboard */}
+        <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
+        <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
 
-        <Route path="/register" element={<Register />} />
-
+        {/* Logged-in pages: checked once by ProtectedRoute, all share the navbar */}
         <Route
-          path="/dashboard"
           element={
             <ProtectedRoute>
-              <Dashboard />
+              <Layout />
             </ProtectedRoute>
           }
-        />
-        <Route
-          path="/projects"
-          element={
-            <ProtectedRoute>
-              <Projects />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/projects/:projectId/tasks"
-          element={
-            <ProtectedRoute>
-              <Tasks />
-            </ProtectedRoute>
-          }
-        />
+        >
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/projects" element={<Projects />} />
+          <Route path="/projects/:projectId/tasks" element={<Tasks />} />
+        </Route>
 
+        {/* Any other URL */}
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
   );
