@@ -26,14 +26,11 @@ const createTask = async (req, res) => {
       });
     }
 
-    // 3. Validate description
-    if (
-      description !== undefined &&
-      (typeof description !== "string" || !description.trim())
-    ) {
+    // 3. Validate description (optional; may be empty, must be a string)
+    if (description !== undefined && typeof description !== "string") {
       return res.status(400).json({
         success: false,
-        message: "Description must be a non-empty string"
+        message: "Description must be a string"
       });
     }
 
