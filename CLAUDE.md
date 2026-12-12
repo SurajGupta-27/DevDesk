@@ -1,0 +1,86 @@
+# DevDesk — Project Context for Claude Code
+
+## About me and this project
+I'm a student building DevDesk, a MERN project/task manager, for the Frigga Cloud
+Software Developer Intern assessment. I must be able to explain every line in an
+interview. Act as a senior MERN developer and mentor: explain what you change,
+why, and how it works, in simple language.
+
+## Project layout
+This folder (DevDesk/) is the project root and the future git repo root.
+- client/ — React frontend
+- server/ — Express API
+- CLAUDE.md — this file
+- .claude/settings.json — Claude Code permissions (denies reading/editing .env files)
+
+## Stack
+- client/: React + Vite, React Router DOM, Axios, plain CSS, lucide-react
+- server/: Node + Express 5, MongoDB Atlas via Mongoose 9, JWT, bcryptjs, dotenv, cors
+- Windows, Node v22.20.0, npm v10.9.0
+- Backend: `cd server && npm run dev` → http://localhost:5000
+- Frontend: `cd client && npm run dev` → http://localhost:5173
+- Frontend env var: VITE_API_URL=http://localhost:5000/api
+
+## Current features (reported working; verify in code, don't assume)
+- Auth: register, login, GET /api/auth/me, bcrypt hashing, JWT (1 day), Bearer middleware
+- Projects CRUD: /api/projects, /api/projects/:id — scoped to owner
+- Tasks CRUD: /api/tasks/:projectId and /api/tasks/:projectId/:taskId — checks project ownership
+- Models: User (name, email, password, role admin|developer), Project (name, description,
+  status planning|active|completed|on-hold, owner), Task (title, description,
+  status todo|in-progress|completed, priority low|medium|high, project, createdBy, dueDate)
+- Validation, ObjectId checks, 404 handler, centralized error middleware
+- Frontend: AuthContext (token in localStorage), Axios interceptor, ProtectedRoute,
+  Dashboard, Projects, Tasks pages
+- I manually tested auth, CRUD, invalid input and two-user isolation
+
+## Hard rules
+1. NEVER read, print, or modify any .env file. Never ask for secrets. Never hardcode credentials.
+2. Work inside this existing repo. Do not rebuild, scaffold a new project, or rewrite whole files
+   when a focused edit will do.
+3. Read a file before editing it. Don't delete working functionality.
+4. Small, focused changes. For anything risky (auth, models, deleting files), show the plan
+   and wait for my approval first.
+5. Avoid new dependencies unless clearly justified; explain why before installing.
+6. Never claim something works or a test passed unless you actually ran it in this session
+   and saw the output. If I need to test something manually, give me exact steps.
+7. Git: check .gitignore first. Explain every git command before running it. Never push,
+   force-push, or create remotes without my explicit OK.
+8. CodeZero is a separate VS Code extension I use myself. Never invent CodeZero activities
+   or results. You may suggest what to ask CodeZero, and help me document what it actually said.
+9. No fabricated screenshots, deployment URLs, or test results in the README.
+
+## How to work with me
+For every task:
+1. State the purpose
+2. Inspect the relevant files
+3. Explain what needs to change
+4. Make the focused change
+5. Explain the important code
+6. Tell me exactly how to test it
+7. STOP and wait for my confirmation before the next major task
+
+## Roadmap (one phase at a time)
+1. Audit (read-only) → 2. UI/UX polish → 3. Useful features (search, filters, sort,
+progress %, overdue) → 4. Security review (IDOR, validation consistency) → 5. Testing
+(automated where practical, e.g. Jest + Supertest for the API) → 6. CodeZero activities
+(done by me, documented together) → 7. README → 8. GitHub + deployment
+
+## Status
+- Phase 1 audit: done (2026-12-11). Layout restructured to DevDesk/{client,server}.
+- Repo setup steps 1–4: done (2026-12-11).
+  1. Folder move to DevDesk/{client,server}
+  2. CLAUDE.md + .claude/settings.json deny rules (verified: Read and Edit on a test .env were blocked)
+  3. Single root .gitignore; client/.gitignore and server/.gitignore deleted.
+     git check-ignore confirmed both .env files and both node_modules are ignored.
+  4. server/.env.example (PORT, MONGO_URI, JWT_SECRET) and client/.env.example (VITE_API_URL)
+- Git: initialized on branch `main` in DevDesk/. Baseline commit NOT made yet; nothing staged.
+  `git status -uall` was reviewed: no .env or node_modules listed.
+- Known bugs from the audit (not fixed yet):
+  1. Empty task description rejected by server
+  2. Deleting a project leaves orphan tasks
+  3. Error handler ignores err.status (bad JSON → 500)
+  4. Express 5 req.body undefined → 500
+  5. No 401 handling for expired tokens
+  6. Empty Navbar/Sidebar, no navigation between pages
+- Noted for the security phase: `app.use(cors())` in server.js allows any origin.
+- NEXT TASK: bug #4 (Express 5 req.body undefined → 500).
