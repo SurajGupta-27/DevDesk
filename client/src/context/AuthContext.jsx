@@ -1,6 +1,6 @@
 
-import { createContext, useContext, useState } from "react";
-import API from "../services/api";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import API, { setUnauthorizedHandler } from "../services/api";
 
 const AuthContext = createContext();
 
@@ -40,13 +40,20 @@ export const AuthProvider = ({ children }) => {
     return response.data;
   };
 
-  const logout = () => {
+  const logout = useCallback(() => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
 
     setToken(null);
     setUser(null);
-  };
+  }, []);
+
+  // Let the Axios interceptor log us out on any 401 response.
+  // ProtectedRoute then sees no token and redirects to /login.
+  useEffect(() => {
+    setUnauthorizedHandler(logout);
+    return () => setUnauthorizedHandler(null);
+  }, [logout]);
 
   return (
     <AuthContext.Provider
