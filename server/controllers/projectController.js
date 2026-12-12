@@ -1,5 +1,6 @@
 const Project = require("../models/Project");
 const Task = require("../models/Task");
+const { getValidationMessage } = require("../utils/validationMessage");
 
 // 1. CREATE PROJECT
 
@@ -56,7 +57,7 @@ const createProject = async (req, res) => {
     if (error.name === "ValidationError") {
       return res.status(400).json({
         success: false,
-        message: error.message
+        message: getValidationMessage(error)
       });
     }
 
@@ -177,17 +178,22 @@ const updateProject = async (req, res) => {
     });
 
   } catch (error) {
-    if (error.name === "ValidationError") {
-      return res.status(400).json({
-        success: false,
-        message: error.message
-      });
-    }
-
-    if (error.name === "CastError") {
+    // A bad :id in the URL is a CastError on _id
+    if (error.name === "CastError" && error.path === "_id") {
       return res.status(400).json({
         success: false,
         message: "Invalid project ID"
+      });
+    }
+
+    // Bad field values (wrong type, too short, invalid status...)
+    if (
+      error.name === "ValidationError" ||
+      error.name === "CastError"
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: getValidationMessage(error)
       });
     }
 

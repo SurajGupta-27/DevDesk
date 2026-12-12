@@ -20,9 +20,21 @@ const errorHandler = (err, req, res, next) => {
         ? res.statusCode
         : 500;
 
+  // Never send internal error text to the client. Known body-parser
+  // errors get a fixed message; err.message is only logged above.
+  const clientMessages = {
+    "entity.parse.failed": "Malformed JSON in request body",
+    "entity.too.large": "Request body is too large"
+  };
+
+  const message =
+    statusCode >= 500
+      ? "Internal server error"
+      : clientMessages[err.type] || "Bad request";
+
   res.status(statusCode).json({
     success: false,
-    message: err.message || "Internal Server Error"
+    message
   });
 };
 

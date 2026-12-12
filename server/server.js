@@ -11,8 +11,23 @@ const { notFound, errorHandler } = require("./middleware/errorMiddleware");
 
 const app = express();
 
+// Don't advertise the framework in an X-Powered-By header
+app.disable("x-powered-by");
+
 // Middleware
-app.use(cors());
+// Only the DevDesk frontend may call this API from a browser
+app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:5173" }));
+
+// Basic security headers (set by hand instead of adding helmet)
+app.use((req, res, next) => {
+  res.set({
+    "X-Content-Type-Options": "nosniff", // don't guess content types
+    "X-Frame-Options": "DENY", // can't be embedded in an iframe
+    "Referrer-Policy": "no-referrer" // don't leak URLs to other sites
+  });
+  next();
+});
+
 app.use(express.json());
 
 // Express 5 leaves req.body undefined when no JSON body was sent;
@@ -34,12 +49,6 @@ app.get("/", (req, res) => {
     success: true,
     message: "Welcome to DevDesk API"
   });
-});
-
-app.get("/api/test-error", (req, res, next) => {
-  const error = new Error("Testing centralized error handler");
-  error.statusCode = 500;
-  next(error);
 });
 
 // Error handling middleware

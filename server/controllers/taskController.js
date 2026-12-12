@@ -1,6 +1,7 @@
 const Task = require("../models/Task");
 const Project = require("../models/Project");
 const mongoose = require("mongoose");
+const { getValidationMessage } = require("../utils/validationMessage");
 
 
 
@@ -106,7 +107,7 @@ const createTask = async (req, res) => {
     if (error.name === "ValidationError") {
       return res.status(400).json({
         success: false,
-        message: error.message
+        message: getValidationMessage(error)
       });
     }
 
@@ -338,7 +339,7 @@ const updateTask = async (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: error.message
+        message: getValidationMessage(error)
       });
     }
 

@@ -1,6 +1,7 @@
 const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const { getValidationMessage } = require("../utils/validationMessage");
 
 // Longest valid email address (RFC 5321)
 const MAX_EMAIL_LENGTH = 254;
@@ -84,6 +85,14 @@ const registerUser = async (req, res) => {
       return res.status(409).json({
         success: false,
         message: "Email is already registered"
+      });
+    }
+
+    // Schema rules (email format, name length...) are client errors
+    if (error.name === "ValidationError") {
+      return res.status(400).json({
+        success: false,
+        message: getValidationMessage(error)
       });
     }
 
