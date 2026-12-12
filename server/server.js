@@ -15,6 +15,13 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+// Express 5 leaves req.body undefined when no JSON body was sent;
+// default it to {} so controllers can safely destructure it.
+app.use((req, res, next) => {
+  req.body = req.body ?? {};
+  next();
+});
+
 // Authentication Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/projects", projectRoutes);
