@@ -159,7 +159,7 @@ const updateProject = async (req, res) => {
       },
       { $set: updates },
       {
-        new: true,
+        returnDocument: "after", // send back the updated project
         runValidators: true
       }
     );

@@ -312,7 +312,7 @@ const updateTask = async (req, res) => {
       },
       { $set: updates },
       {
-        new: true,
+        returnDocument: "after", // send back the updated task
         runValidators: true
       }
     );
