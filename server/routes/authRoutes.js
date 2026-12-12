@@ -1,6 +1,24 @@
 const express = require("express");
+const { rateLimit } = require("express-rate-limit");
 const router = express.Router();
 
+// Brute-force protection: max 10 requests per IP per 15 minutes.
+const createAuthLimiter = (options = {}) =>
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: "draft-8", // send the RateLimit header
+    legacyHeaders: false, // no old X-RateLimit-* headers
+    message: {
+      success: false,
+      message: "Too many attempts. Please try again in 15 minutes."
+    },
+    ...options
+  });
+
+// Login only counts failed attempts, so normal logins are never blocked.
+const loginLimiter = createAuthLimiter({ skipSuccessfulRequests: true });
+const registerLimiter = createAuthLimiter();
 
 const {
   registerUser,
@@ -10,9 +28,9 @@ const {
 const { protect } = require("../middleware/authMiddleware");
 
 // Registration
-router.post("/register", registerUser);
+router.post("/register", registerLimiter, registerUser);
 // Login
-router.post("/login", loginUser);
+router.post("/login", loginLimiter, loginUser);
 
 // Protected test endpoint
 router.get("/me", protect, (req, res) => {
