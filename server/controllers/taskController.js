@@ -166,6 +166,34 @@ const getTasks = async (req, res) => {
 };
 
 
+// Get every task from every project the logged-in user owns.
+// Used by Dashboard and Projects for counts and progress, so they
+// need 1 request instead of 1 per project.
+const getAllTasks = async (req, res) => {
+  try {
+    const projects = await Project.find({ owner: req.user.id }).select("_id");
+
+    const tasks = await Task.find({
+      project: { $in: projects.map((project) => project._id) }
+    }).sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      count: tasks.length,
+      tasks
+    });
+
+  } catch (error) {
+    console.error("Get All Tasks Error:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch tasks"
+    });
+  }
+};
+
+
 const getTaskById = async (req, res) => {
   try {
     const { projectId, taskId } = req.params;
@@ -381,6 +409,7 @@ const deleteTask = async (req, res) => {
 module.exports = {
   createTask,
   getTasks,
+  getAllTasks,
   getTaskById,
   updateTask,
   deleteTask

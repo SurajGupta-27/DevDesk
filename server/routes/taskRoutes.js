@@ -10,6 +10,7 @@ const { protect } = require("../middleware/authMiddleware");
 const {
   createTask,
   getTasks,
+  getAllTasks,
   getTaskById,
   updateTask,
   deleteTask
@@ -17,6 +18,9 @@ const {
 
 // All task routes require authentication
 router.use(protect);
+
+// Get all tasks across the user's own projects
+router.get("/", getAllTasks);
 
 // Create a task inside a project
 router.post("/:projectId", createTask);
