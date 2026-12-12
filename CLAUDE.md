@@ -73,14 +73,19 @@ progress %, overdue) → 4. Security review (IDOR, validation consistency) → 5
   3. Single root .gitignore; client/.gitignore and server/.gitignore deleted.
      git check-ignore confirmed both .env files and both node_modules are ignored.
   4. server/.env.example (PORT, MONGO_URI, JWT_SECRET) and client/.env.example (VITE_API_URL)
-- Git: initialized on branch `main` in DevDesk/. Baseline commit NOT made yet; nothing staged.
-  `git status -uall` was reviewed: no .env or node_modules listed.
-- Known bugs from the audit (not fixed yet):
-  1. Empty task description rejected by server
-  2. Deleting a project leaves orphan tasks
-  3. Error handler ignores err.status (bad JSON → 500)
-  4. Express 5 req.body undefined → 500
-  5. No 401 handling for expired tokens
-  6. Empty Navbar/Sidebar, no navigation between pages
+- Git: branch `main` in DevDesk/, remote `origin` = github.com/SurajGupta-27/DevDesk.
+  Baseline commit d3a82fc. No .env or node_modules tracked.
+- Known bugs from the audit:
+  1. Empty task description rejected by server — FIXED (06f719d, 2026-12-12)
+  2. Deleting a project leaves orphan tasks — FIXED (69d98e9, 2026-12-12)
+  3. Error handler ignores err.status (bad JSON → 500) — FIXED (0490f50, 2026-12-12)
+  4. Express 5 req.body undefined → 500 — FIXED (4057dea, 2026-12-12)
+  5. No 401 handling for expired tokens — not fixed
+  6. Empty Navbar/Sidebar, no navigation between pages — not fixed
+  Each fix 1–4 was verified with before/after API requests against a throwaway test
+  user (deleted afterwards).
+- Still open from the 2026-12-12 Bug Hunter review: raw Mongoose/parser error text sent
+  to clients; create vs update validation differ; updateProject reports any CastError as
+  "Invalid project ID"; project + task delete is not atomic.
 - Noted for the security phase: `app.use(cors())` in server.js allows any origin.
-- NEXT TASK: bug #4 (Express 5 req.body undefined → 500).
+- NEXT TASK: bug #5 (token expiry: no 401 handling for expired tokens).
