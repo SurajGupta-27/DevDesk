@@ -1,4 +1,5 @@
 const Project = require("../models/Project");
+const Task = require("../models/Task");
 
 // 1. CREATE PROJECT
 
@@ -212,6 +213,9 @@ const deleteProject = async (req, res) => {
         message: "Project not found"
       });
     }
+
+    // Remove the project's tasks too, so none are left orphaned
+    await Task.deleteMany({ project: project._id });
 
     return res.status(200).json({
       success: true,
