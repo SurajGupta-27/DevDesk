@@ -87,13 +87,43 @@ progress %, overdue) → 4. Security review (IDOR, validation consistency) → 5
      2026-12-12: shared navbar layout; empty Sidebar.jsx removed)
   Each fix 1–4 was verified with before/after API requests against a throwaway test
   user (deleted afterwards).
-- Still open from the 2026-12-12 Bug Hunter review: raw Mongoose/parser error text sent
-  to clients; create vs update validation differ; updateProject reports any CastError as
-  "Invalid project ID"; project + task delete is not atomic.
-- Noted for the security phase: `app.use(cors())` in server.js allows any origin.
+- 2026-12-12 Bug Hunter review: raw Mongoose/parser error text sent to clients — FIXED
+  (3119ad3); updateProject reporting any CastError as "Invalid project ID" — FIXED
+  (3119ad3). Still open: create vs update validation differ (= Phase 4 #5); project +
+  task delete is not atomic.
+- CORS allowing any origin — FIXED (3119ad3: only CLIENT_URL is allowed).
 - Phase 2 Part A done (2026-12-12): shared navbar layout, 404 page, guest-only /login and
   /register, tab title "DevDesk", unused Vite template files removed.
 - Phase 2B + Phase 3 done (2026-12-12): project progress bars, dashboard In Progress /
   Overdue cards, task search/filters/sort, overdue badge, loading/empty/error states,
   auto-clearing success messages, responsive to 375px. ESLint: 0 problems.
-- NEXT TASK: Phase 4 (Security review).
+- Phase 4 (Security review) done (2026-12-12):
+  - 9e82349: ReDoS-safe email regex + 254-char limit, string-only auth inputs
+    (blocks {"$ne": null}), startup check for MONGO_URI / JWT_SECRET (≥32 chars).
+  - c772237: rate limit on login (10 failed / 15 min / IP) and register (10 / 15 min / IP).
+  - 3119ad3: CORS restricted to CLIENT_URL, security headers, X-Powered-By off,
+    /api/test-error removed, no internal error text sent to clients.
+  - Still open:
+    #5: Project and task updates skip the controller's type checks, so a numeric
+        name is saved as text; create and update validate differently.
+    #9: The JWT is stored in localStorage, so an XSS bug could read it
+        (no XSS sinks found; React escapes output).
+    #11: User enumeration: register returns 409 for an existing email, and login
+        timing differs when the email doesn't exist.
+    #12: Logout doesn't revoke the token; it stays valid until its 24 h expiry.
+  - For deployment: set app.set("trust proxy", 1) (so the rate limiter sees real
+    client IPs behind a proxy) and CLIENT_URL.
+- Phase 5 (Testing) done (2026-12-12): Jest + Supertest + mongodb-memory-server
+  (devDependencies). `cd server && npm test` → 87 tests in 6 files, all passing.
+  - Tests never touch Atlas: they import server/app.js (no dotenv, no connect, no
+    listen); server.js loads .env and starts the server. Each test file gets its own
+    in-memory MongoDB on 127.0.0.1; setup refuses any non-local URI.
+  - Rate limiter is unchanged: Jest gives each test file a fresh limiter; non-auth
+    tests create users in the DB and sign tokens directly, so they never hit
+    /register or /login.
+  - tests/setup.js passes runtimeAdapters: { os } to mongoose.connect: MongoDB driver 7
+    loads "os" via dynamic import(), which Jest blocks → "Missing required
+    sub-document 'driver'".
+  - docs/DevDesk.postman_collection.json: main requests, {{baseUrl}}, {{token}} saved
+    by Login, {{projectId}} / {{taskId}} saved on create.
+- NEXT TASK: Phase 6 (CodeZero activities).
