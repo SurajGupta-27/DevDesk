@@ -1,5 +1,5 @@
 import { Navigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 
 // The opposite of ProtectedRoute: pages like /login and /register are
 // only for logged-out users. A logged-in user is sent to the dashboard.

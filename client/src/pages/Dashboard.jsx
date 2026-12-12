@@ -1,56 +1,25 @@
 
-import { useEffect, useState } from "react";
-import { useAuth } from "../context/AuthContext";
-import API from "../services/api";
+import { Link } from "react-router-dom";
+import { useAuth } from "../context/useAuth";
+import { useProjectsAndTasks } from "../hooks/useProjectsAndTasks";
+import { getProjectProgress, isOverdue } from "../utils/taskStats";
+import ProjectProgress from "../components/ProjectProgress";
 
 function Dashboard() {
   const { user } = useAuth();
 
-  const [projects, setProjects] = useState([]);
-  const [tasks, setTasks] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    const fetchDashboardData = async () => {
-      try {
-        setLoading(true);
-        setError("");
-
-        // Fetch all projects belonging to the logged-in user
-        const projectResponse = await API.get("/projects");
-        const projectList = projectResponse.data.projects || [];
-
-        setProjects(projectList);
-
-        // Fetch tasks for each project
-        const taskResponses = await Promise.all(
-          projectList.map((project) =>
-            API.get(`/tasks/${project._id}`)
-          )
-        );
-
-        const allTasks = taskResponses.flatMap(
-          (response) => response.data.tasks || []
-        );
-
-        setTasks(allTasks);
-      } catch (err) {
-        setError(
-          err.response?.data?.message ||
-          "Unable to load dashboard data."
-        );
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchDashboardData();
-  }, []);
+  // 2 requests in total: all projects + all tasks (GET /api/tasks)
+  const { projects, tasks, loading, error, reload } = useProjectsAndTasks();
 
   const completedTasks = tasks.filter(
     (task) => task.status === "completed"
   ).length;
+
+  const inProgressTasks = tasks.filter(
+    (task) => task.status === "in-progress"
+  ).length;
+
+  const overdueTasks = tasks.filter(isOverdue).length;
 
   return (
     <div className="dashboard-container">
@@ -61,7 +30,12 @@ function Dashboard() {
         {loading ? (
           <p>Loading dashboard data...</p>
         ) : error ? (
-          <p className="error-message">{error}</p>
+          <div className="error-message load-error">
+            <span>{error}</span>
+            <button className="secondary-btn" onClick={reload}>
+              Try again
+            </button>
+          </div>
         ) : (
           <>
             <div className="dashboard-cards">
@@ -82,19 +56,34 @@ function Dashboard() {
                 <h2>{completedTasks}</h2>
                 <p>Successfully completed</p>
               </div>
+
+              <div className="dashboard-card">
+                <h3>In Progress</h3>
+                <h2>{inProgressTasks}</h2>
+                <p>Being worked on</p>
+              </div>
+
+              <div className={`dashboard-card ${overdueTasks > 0 ? "overdue" : ""}`}>
+                <h3>Overdue</h3>
+                <h2>{overdueTasks}</h2>
+                <p>Past due, not completed</p>
+              </div>
             </div>
 
             <section className="recent-projects">
               <h2>Recent Projects</h2>
 
               {projects.length === 0 ? (
-                <p>No projects found. Create your first project!</p>
+                <p>
+                  No projects yet. <Link to="/projects">Create your first one</Link>.
+                </p>
               ) : (
                 projects.slice(0, 5).map((project) => (
                   <div className="project-item" key={project._id}>
-                    <div>
+                    <div className="project-item-info">
                       <h3>{project.name}</h3>
                       <p>{project.description}</p>
+                      <ProjectProgress {...getProjectProgress(tasks, project._id)} />
                     </div>
 
                     <span className={`status ${project.status}`}>

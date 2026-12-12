@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import API from "../services/api";
+import { useTimedMessage } from "../hooks/useTimedMessage";
+import { isOverdue } from "../utils/taskStats";
 
 function Tasks() {
   const { projectId } = useParams();
@@ -9,8 +11,16 @@ function Tasks() {
   const [tasks, setTasks] = useState([]);
   const [project, setProject] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [loadError, setLoadError] = useState(""); // the page failed to load
+  const [error, setError] = useState(""); // a create/update/delete failed
+  const [success, setSuccess] = useTimedMessage(); // clears itself after 3s
+  const [reloadKey, setReloadKey] = useState(0);
+
+  // Search, filters and sort (all done here in the browser)
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [priorityFilter, setPriorityFilter] = useState("all");
+  const [sortOrder, setSortOrder] = useState("newest");
 
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -23,31 +33,68 @@ function Tasks() {
     dueDate: ""
   });
 
-  // Fetch project and its tasks
-  const fetchTasks = async () => {
-    try {
-      setLoading(true);
-      setError("");
-
-      const [projectResponse, taskResponse] = await Promise.all([
-        API.get("/projects/" + projectId),
-        API.get("/tasks/" + projectId)
-      ]);
-
-      setProject(projectResponse.data.project);
-      setTasks(taskResponse.data.tasks || []);
-    } catch (err) {
-      setError(
-        err.response?.data?.message || "Unable to load tasks."
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  // Fetch the project and its tasks. Runs on first load, when the
+  // projectId changes, and when reload() bumps reloadKey.
   useEffect(() => {
-    fetchTasks();
-  }, [projectId]);
+    let ignore = false; // skip late results if the page has moved on
+
+    const load = async () => {
+      try {
+        const [projectResponse, taskResponse] = await Promise.all([
+          API.get("/projects/" + projectId),
+          API.get("/tasks/" + projectId)
+        ]);
+
+        if (ignore) return;
+
+        setProject(projectResponse.data.project);
+        setTasks(taskResponse.data.tasks || []);
+        setLoadError("");
+      } catch (err) {
+        if (!ignore) {
+          setLoadError(
+            err.response?.data?.message || "Unable to load tasks."
+          );
+        }
+      } finally {
+        if (!ignore) setLoading(false);
+      }
+    };
+
+    load();
+
+    return () => {
+      ignore = true;
+    };
+  }, [projectId, reloadKey]);
+
+  const reload = () => setReloadKey((key) => key + 1);
+
+  // Apply search + filters, then sort. Tasks without a due date go last.
+  const searchText = search.trim().toLowerCase();
+
+  const visibleTasks = tasks
+    .filter((task) => task.title.toLowerCase().includes(searchText))
+    .filter((task) => statusFilter === "all" || task.status === statusFilter)
+    .filter(
+      (task) => priorityFilter === "all" || task.priority === priorityFilter
+    );
+
+  if (sortOrder !== "newest") {
+    visibleTasks.sort((a, b) => {
+      if (!a.dueDate) return 1;
+      if (!b.dueDate) return -1;
+      const difference = new Date(a.dueDate) - new Date(b.dueDate);
+      return sortOrder === "due-asc" ? difference : -difference;
+    });
+  }
+
+  const clearFilters = () => {
+    setSearch("");
+    setStatusFilter("all");
+    setPriorityFilter("all");
+    setSortOrder("newest");
+  };
 
   // Handle form inputs
   const handleChange = (e) => {
@@ -90,7 +137,7 @@ function Tasks() {
 
       setEditingId(null);
       setShowForm(false);
-      await fetchTasks();
+      reload();
 
     } catch (err) {
       setError(
@@ -125,10 +172,12 @@ function Tasks() {
 
     if (!confirmed) return;
 
+    setError("");
+
     try {
       await API.delete(`/tasks/${projectId}/${taskId}`);
       setSuccess("Task deleted successfully!");
-      await fetchTasks();
+      reload();
     } catch (err) {
       setError(
         err.response?.data?.message || "Unable to delete task."
@@ -151,7 +200,28 @@ function Tasks() {
   };
 
   if (loading) {
-    return <div className="tasks-page">Loading tasks...</div>;
+    return (
+      <div className="tasks-page">
+        <p className="loading-text">Loading tasks...</p>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="tasks-page">
+        <Link to="/projects" className="back-link">
+          ← Back to Projects
+        </Link>
+
+        <div className="error-message load-error">
+          <span>{loadError}</span>
+          <button className="secondary-btn" onClick={reload}>
+            Try again
+          </button>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -263,14 +333,66 @@ function Tasks() {
         </div>
       )}
 
+      {tasks.length > 0 && (
+        <div className="task-filters">
+          <input
+            type="search"
+            placeholder="Search tasks by title"
+            aria-label="Search tasks by title"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+
+          <select
+            aria-label="Filter by status"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+          >
+            <option value="all">All statuses</option>
+            <option value="todo">To Do</option>
+            <option value="in-progress">In Progress</option>
+            <option value="completed">Completed</option>
+          </select>
+
+          <select
+            aria-label="Filter by priority"
+            value={priorityFilter}
+            onChange={(e) => setPriorityFilter(e.target.value)}
+          >
+            <option value="all">All priorities</option>
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
+
+          <select
+            aria-label="Sort tasks"
+            value={sortOrder}
+            onChange={(e) => setSortOrder(e.target.value)}
+          >
+            <option value="newest">Newest first</option>
+            <option value="due-asc">Due date: soonest first</option>
+            <option value="due-desc">Due date: latest first</option>
+          </select>
+        </div>
+      )}
+
       {tasks.length === 0 ? (
         <div className="empty-projects">
           <h2>No tasks yet</h2>
           <p>Create your first task for this project.</p>
         </div>
+      ) : visibleTasks.length === 0 ? (
+        <div className="empty-projects">
+          <h2>No tasks match your filters</h2>
+          <p>Try a different search, or clear the filters.</p>
+          <button className="secondary-btn clear-filters-btn" onClick={clearFilters}>
+            Clear filters
+          </button>
+        </div>
       ) : (
         <div className="tasks-grid">
-          {tasks.map((task) => (
+          {visibleTasks.map((task) => (
             <div className="task-card" key={task._id}>
               <div className="task-card-top">
                 <h3>{task.title}</h3>
@@ -285,6 +407,10 @@ function Tasks() {
                 <span className={`task-status ${task.status}`}>
                   {task.status}
                 </span>
+
+                {isOverdue(task) && (
+                  <span className="overdue-badge">Overdue</span>
+                )}
 
                 <span>
                   Due:{" "}

@@ -25,6 +25,8 @@ This folder (DevDesk/) is the project root and the future git repo root.
 - Auth: register, login, GET /api/auth/me, bcrypt hashing, JWT (1 day), Bearer middleware
 - Projects CRUD: /api/projects, /api/projects/:id — scoped to owner
 - Tasks CRUD: /api/tasks/:projectId and /api/tasks/:projectId/:taskId — checks project ownership
+- GET /api/tasks — all tasks across the user's own projects (used by Dashboard and Projects
+  for counts/progress in 1 request; tested with two users for isolation)
 - Models: User (name, email, password, role admin|developer), Project (name, description,
   status planning|active|completed|on-hold, owner), Task (title, description,
   status todo|in-progress|completed, priority low|medium|high, project, createdBy, dueDate)
@@ -91,6 +93,7 @@ progress %, overdue) → 4. Security review (IDOR, validation consistency) → 5
 - Noted for the security phase: `app.use(cors())` in server.js allows any origin.
 - Phase 2 Part A done (2026-12-12): shared navbar layout, 404 page, guest-only /login and
   /register, tab title "DevDesk", unused Vite template files removed.
-- Pre-existing lint errors to fix later: react-refresh/only-export-components
-  (AuthContext.jsx), react-hooks/set-state-in-effect (Projects.jsx, Tasks.jsx).
-- NEXT TASK: rest of Phase 2 (UI/UX polish), to be decided.
+- Phase 2B + Phase 3 done (2026-12-12): project progress bars, dashboard In Progress /
+  Overdue cards, task search/filters/sort, overdue badge, loading/empty/error states,
+  auto-clearing success messages, responsive to 375px. ESLint: 0 problems.
+- NEXT TASK: Phase 4 (Security review).

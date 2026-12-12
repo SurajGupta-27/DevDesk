@@ -1,12 +1,24 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";    
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import API from "../services/api";
+import { useProjectsAndTasks } from "../hooks/useProjectsAndTasks";
+import { useTimedMessage } from "../hooks/useTimedMessage";
+import { getProjectProgress } from "../utils/taskStats";
+import ProjectProgress from "../components/ProjectProgress";
 
 function Projects() {
-  const [projects, setProjects] = useState([]);
-  const [loading, setLoading] = useState(true);
+  // Projects + all tasks (for progress bars). loadError = the page failed to load.
+  const {
+    projects,
+    tasks,
+    loading,
+    error: loadError,
+    reload
+  } = useProjectsAndTasks();
+
+  // error = a create/update/delete failed; success clears itself after 3s
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [success, setSuccess] = useTimedMessage();
 
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -16,26 +28,6 @@ function Projects() {
     description: "",
     status: "planning"
   });
-
-  // Fetch all projects
-  const fetchProjects = async () => {
-    try {
-      setLoading(true);
-      const response = await API.get("/projects");
-      setProjects(response.data.projects || []);
-      setError("");
-    } catch (err) {
-      setError(
-        err.response?.data?.message || "Unable to load projects."
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchProjects();
-  }, []);
 
   // Handle form inputs
   const handleChange = (e) => {
@@ -68,7 +60,7 @@ function Projects() {
 
       setEditingId(null);
       setShowForm(false);
-      await fetchProjects();
+      reload();
 
     } catch (err) {
       setError(
@@ -91,18 +83,24 @@ function Projects() {
     setSuccess("");
   };
 
-  // Delete project
-  const handleDelete = async (projectId) => {
+  // Delete project (the server also deletes its tasks)
+  const handleDelete = async (project) => {
+    const { total } = getProjectProgress(tasks, project._id);
+
     const confirmed = window.confirm(
-      "Are you sure you want to delete this project?"
+      total > 0
+        ? `Delete "${project.name}"? Its ${total} task(s) will be deleted too.`
+        : `Delete "${project.name}"?`
     );
 
     if (!confirmed) return;
 
+    setError("");
+
     try {
-      await API.delete(`/projects/${projectId}`);
+      await API.delete(`/projects/${project._id}`);
       setSuccess("Project deleted successfully!");
-      await fetchProjects();
+      reload();
     } catch (err) {
       setError(
         err.response?.data?.message || "Unable to delete project."
@@ -208,11 +206,18 @@ function Projects() {
       )}
 
       {loading ? (
-        <p>Loading projects...</p>
+        <p className="loading-text">Loading projects...</p>
+      ) : loadError ? (
+        <div className="error-message load-error">
+          <span>{loadError}</span>
+          <button className="secondary-btn" onClick={reload}>
+            Try again
+          </button>
+        </div>
       ) : projects.length === 0 ? (
         <div className="empty-projects">
           <h2>No projects yet</h2>
-          <p>Create your first project to get started.</p>
+          <p>Create your first one with the "+ New Project" button.</p>
         </div>
       ) : (
         <div className="projects-grid">
@@ -227,7 +232,8 @@ function Projects() {
 
               <p>{project.description}</p>
 
-              
+              <ProjectProgress {...getProjectProgress(tasks, project._id)} />
+
             <div className="project-actions">
             <Link
                 to={`/projects/${project._id}/tasks`}
@@ -245,7 +251,7 @@ function Projects() {
 
             <button
                 className="delete-btn"
-                onClick={() => handleDelete(project._id)}
+                onClick={() => handleDelete(project)}
             >
                 Delete
             </button>
