@@ -126,4 +126,7 @@ progress %, overdue) → 4. Security review (IDOR, validation consistency) → 5
     sub-document 'driver'".
   - docs/DevDesk.postman_collection.json: main requests, {{baseUrl}}, {{token}} saved
     by Login, {{projectId}} / {{taskId}} saved on create.
-- NEXT TASK: Phase 6 (CodeZero activities).
+- Phase 6 (CodeZero activities) documented and Phase 7 (README) done (2026-12-13):
+  README.md at the repo root (17 sections, facts checked against code, git log and an
+  `npm test` run: 87 passed) and 9 screenshots in docs/screenshots/.
+- STATUS: Submission ready. Not deployed (Phase 8 deployment not started).
